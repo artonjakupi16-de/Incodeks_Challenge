@@ -1,30 +1,20 @@
 /**
  * Incodeks Task Sync Dashboard JavaScript
- * Handles API interactions and UI updates
+ * Part 1: fix raw response correctness + keep UI simple.
  */
 
 (function () {
-  'use strict';
+  "use strict";
 
-  // DOM elements
   const rawOut = document.getElementById("raw-out");
   const statusOut = document.getElementById("status-out");
   const tasksBody = document.getElementById("tasks-body");
 
-  /**
-   * Get CSRF token from hidden form
-   * @returns {string} CSRF token
-   */
   function csrfToken() {
     const el = document.querySelector('[name=csrfmiddlewaretoken]');
     return el ? el.value : "";
   }
 
-  /**
-   * Safely parse JSON response, fallback to raw text
-   * @param {Response} resp - Fetch response object
-   * @returns {Promise<Object>} Parsed JSON or raw text object
-   */
   async function safeJson(resp) {
     const text = await resp.text();
     try {
@@ -34,9 +24,42 @@
     }
   }
 
-  /**
-   * Trigger sync operation
-   */
+  function escapeHtml(text) {
+    const div = document.createElement("div");
+    div.textContent = text ?? "";
+    return div.innerHTML;
+  }
+
+  function renderTasks(items) {
+    tasksBody.innerHTML = "";
+    if (!items || items.length === 0) {
+      const tr = document.createElement("tr");
+      tr.innerHTML =
+        '<td colspan="4" style="text-align: center; color: #999;">No tasks found</td>';
+      tasksBody.appendChild(tr);
+      return;
+    }
+
+    items.forEach((t) => {
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td>${escapeHtml(t.external_id)}</td>
+        <td>${escapeHtml(t.title)}</td>
+        <td>${escapeHtml(t.status)}</td>
+        <td>${escapeHtml(t.updated_at)}</td>
+      `;
+      tasksBody.appendChild(tr);
+    });
+  }
+
+  function setRaw(action, resp, data) {
+    rawOut.textContent = JSON.stringify(
+      { action, http_status: resp.status, ok: resp.ok, data },
+      null,
+      2
+    );
+  }
+
   async function postSync() {
     rawOut.textContent = "Triggering sync...";
     try {
@@ -49,89 +72,41 @@
         body: JSON.stringify({}),
       });
       const data = await safeJson(resp);
-      rawOut.textContent = JSON.stringify({ status: resp.status, data }, null, 2);
+      setRaw("POST /api/sync/", resp, data);
+
+      // Update other panels but do NOT overwrite Raw response
+      await getStatus({ writeRaw: false });
+      await getTasks({ writeRaw: false });
     } catch (error) {
       rawOut.textContent = JSON.stringify({ error: error.message }, null, 2);
     }
   }
 
-  /**
-   * Fetch and display last sync status
-   */
-  async function getStatus() {
-    rawOut.textContent = "Loading status...";
+  async function getStatus({ writeRaw }) {
     try {
       const resp = await fetch("/api/sync/status/");
       const data = await safeJson(resp);
       statusOut.textContent = JSON.stringify(data, null, 2);
-      rawOut.textContent = JSON.stringify({ status: resp.status, data }, null, 2);
+      if (writeRaw) setRaw("GET /api/sync/status/", resp, data);
     } catch (error) {
-      rawOut.textContent = JSON.stringify({ error: error.message }, null, 2);
       statusOut.textContent = JSON.stringify({ error: error.message }, null, 2);
+      if (writeRaw) rawOut.textContent = JSON.stringify({ error: error.message }, null, 2);
     }
   }
 
-  /**
-   * Render tasks table
-   * @param {Array} items - Array of task objects
-   */
-  function renderTasks(items) {
-    tasksBody.innerHTML = "";
-    if (!items || items.length === 0) {
-      const tr = document.createElement("tr");
-      tr.innerHTML = '<td colspan="4" style="text-align: center; color: #999;">No tasks found</td>';
-      tasksBody.appendChild(tr);
-      return;
-    }
-
-    items.forEach(t => {
-      const tr = document.createElement("tr");
-      tr.innerHTML = `
-        <td>${escapeHtml(t.external_id || "")}</td>
-        <td>${escapeHtml(t.title || "")}</td>
-        <td>${escapeHtml(t.status || "")}</td>
-        <td>${escapeHtml(t.updated_at || "")}</td>
-      `;
-      tasksBody.appendChild(tr);
-    });
-  }
-
-  /**
-   * Escape HTML to prevent XSS
-   * @param {string} text - Text to escape
-   * @returns {string} Escaped HTML
-   */
-  function escapeHtml(text) {
-    const div = document.createElement("div");
-    div.textContent = text;
-    return div.innerHTML;
-  }
-
-  /**
-   * Fetch and display tasks
-   */
-  async function getTasks() {
-    rawOut.textContent = "Loading tasks...";
+  async function getTasks({ writeRaw }) {
     try {
       const resp = await fetch("/api/tasks/");
       const data = await safeJson(resp);
-      const tasks = Array.isArray(data) ? data : (data.results || []);
+      const tasks = Array.isArray(data) ? data : data.results || [];
       renderTasks(tasks);
-      rawOut.textContent = JSON.stringify(
-        { 
-          status: resp.status, 
-          dataPreview: Array.isArray(data) ? data.slice(0, 3) : data 
-        }, 
-        null, 
-        2
-      );
+      if (writeRaw) setRaw("GET /api/tasks/", resp, Array.isArray(data) ? data.slice(0, 3) : data);
     } catch (error) {
-      rawOut.textContent = JSON.stringify({ error: error.message }, null, 2);
       renderTasks([]);
+      if (writeRaw) rawOut.textContent = JSON.stringify({ error: error.message }, null, 2);
     }
   }
 
-  // Event listeners
   document.getElementById("btn-sync").addEventListener("click", (e) => {
     e.preventDefault();
     postSync();
@@ -139,15 +114,17 @@
 
   document.getElementById("btn-status").addEventListener("click", (e) => {
     e.preventDefault();
-    getStatus();
+    rawOut.textContent = "Loading status...";
+    getStatus({ writeRaw: true });
   });
 
   document.getElementById("btn-tasks").addEventListener("click", (e) => {
     e.preventDefault();
-    getTasks();
+    rawOut.textContent = "Loading tasks...";
+    getTasks({ writeRaw: true });
   });
 
-  // Initial load
-  getStatus();
-  getTasks();
+  // Initial load (don't overwrite raw panel with status/tasks)
+  getStatus({ writeRaw: false });
+  getTasks({ writeRaw: false });
 })();

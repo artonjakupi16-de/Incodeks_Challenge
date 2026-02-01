@@ -1,10 +1,12 @@
+from django.views.generic import TemplateView
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status
+
 from .services import sync_tasks
 from .models import Task, SyncRun
 from .serializers import TaskSerializer, SyncRunSerializer
-from django.views.generic import TemplateView
+
 
 class DashboardView(TemplateView):
     template_name = "syncapp/dashboard.html"
@@ -12,13 +14,21 @@ class DashboardView(TemplateView):
 
 class TriggerSyncView(APIView):
     def post(self, request):
-        sync_tasks()
-        return Response({"status": "sync triggered"}, status=status.HTTP_200_OK)
+        run = sync_tasks()
+        data = SyncRunSerializer(run).data
+
+    
+        if run.status == "failed":
+            return Response({"ok": False, "run": data}, status=status.HTTP_502_BAD_GATEWAY)
+
+        return Response({"ok": True, "run": data}, status=status.HTTP_200_OK)
+
 
 class TaskListView(APIView):
     def get(self, request):
         qs = Task.objects.all().order_by("-updated_at")
-        return Response(TaskSerializer(qs, many=True).data)
+        return Response(TaskSerializer(qs, many=True).data, status=status.HTTP_200_OK)
+
 
 class LastSyncStatusView(APIView):
     def get(self, request):
