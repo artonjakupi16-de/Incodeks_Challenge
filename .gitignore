@@ -1,26 +1,13 @@
 # Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
 .venv/
 venv/
-__pycache__/
-*.py[cod]
-*$py.class
-*.so
-.Python
 
-# Django
-*.log
 db.sqlite3
-db.sqlite3-journal
-/staticfiles/
-/media/
+*.sqlite3
 
-# IDE
-.vscode/
-.idea/
-*.swp
-*.swo
-*~
-
-# OS
 .DS_Store
-Thumbs.db

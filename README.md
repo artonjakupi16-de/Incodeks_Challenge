@@ -1,12 +1,6 @@
-# Incodeks Task Sync – Coding Challenge
-
-**See [CHALLENGE.md](CHALLENGE.md) for the full challenge brief.**
-
-This is your own **README.md**, replace this file as part of your submission. Your README must include setup/run instructions and the sections described in CHALLENGE.md (Part 1, Part 2, Part 4, and Submission).
-
 
 --------------------------------------------
-Part 1 Code review findings and improvements
+#Part 1 Code review findings and improvements
 
 Issue 1  Duplicate Task records created on every sync
 syncapp/services.py + syncapp/models.py ->The sync loop always called Task.objects.create(). Since there was no uniqueness constraint every sync inserted another row for the same external task causing duplicates over time.
@@ -48,7 +42,7 @@ Made “Raw response” reflect the last action endpoint (/api/sync/, /api/tasks
 
 -------------------------------------------------------------
 
-Part 2 Improve reliability (Retry handling)
+#Part 2 Improve reliability (Retry handling)
 What I chose
 For Part 2 I implemented basic retry handling for failed syncs.
 In Part 1  I already made the sync idempotent (unique external_id + update_or_create + atomic DB writes). The next impactful reliability improvement for a real task sync service is handling transient upstream failures with retries.
@@ -77,7 +71,7 @@ Retry behavior is configurable via environment variables:
 
 --------------------------------------------------
 
-Part 3 Small feature: Task listing with basic filtering
+#Part 3 Small feature: Task listing with basic filtering
 
 What I implemented
 For Part 3 I enhanced the existing GET /api/tasks/ endpoint to support basic filtering and sorting. The original endpoint returned all tasks with no way to narrow results which becomes impractical as the dataset grows 
@@ -104,7 +98,7 @@ Why this approach
 
 --------------------------------------------------------
 
-Part 4 Quality
+#Part 4 Quality
 Automated test
 
 Added a meaningful automated test for the sync flow focusing on reliability and data integrity.
@@ -133,7 +127,7 @@ Next steps
 
 ----------------------------------------------------
 
-Frontend dashboard
+#Frontend dashboard
 Dashboard enhancements (required + optional)
 
 The dashboard was upgraded to make it usable for validating sync behaviour and troubleshooting issues.
@@ -156,3 +150,55 @@ Tasks are synced from a seed. Deleting a task removes it locally, but if the ext
 
 ---------------------------------------------
 
+#Setup & Run (Local)
+
+Requirements
+    Python 3.8+
+p   ip / venv 
+
+1) Clone and enter the project
+    git clone <https://github.com/artonjakupi16-de/Incodeks_Challenge.git>
+    cd incodeks-task-sync-django-challenge
+
+2) Create and activate a virtual environment
+macOS / Linux:
+
+	python -m venv .venv
+	source .venv/bin/activate
+
+Windows (PowerShell):
+
+	python -m venv .venv
+	.venv\Scripts\Activate.ps1
+
+3) Install dependencies
+
+	pip install -r requirements.txt
+
+4) Run migrations
+
+	python manage.py migrate
+
+5) Start the development server
+
+	python manage.py runserver
+
+6) Open the dashboard
+	-Dashboard UI: http://127.0.0.1:8000/
+Useful API endpoints
+	-POST /api/sync/ ->trigger sync (returns a detailed result)
+	-GET /api/sync/status/ ->last sync run details
+	-GET /api/tasks/ ->list tasks (supports filtering via query params)
+	-DELETE /api/tasks/<id>/ -> delete task locally
+
+Run tests
+
+	python manage.py test
+
+Simulate transient sync failures (for retry demo)
+If your implementation supports environment variables:
+
+	SYNC_SIMULATE_FAILURE=1 python manage.py runserver
+To force a failure outcome (useful to see the “Retry last failed sync” button), run with a single attempt:
+
+	SYNC_SIMULATE_FAILURE=1 SYNC_MAX_ATTEMPTS=1 python manage.py runserver
