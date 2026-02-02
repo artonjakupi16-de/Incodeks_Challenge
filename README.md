@@ -103,3 +103,32 @@ Why this approach
 -Avoids overcomplicated/overenginering(no custom filter framework, no heavy pagination changes) while still being practical and testable.
 
 --------------------------------------------------------
+
+Part 4 Quality
+Automated test
+
+Added a meaningful automated test for the sync flow focusing on reliability and data integrity.
+-Validates POST /api/sync/ returns JSON (no HTML 500 page leaks)
+-Exercises retry behaviour in a deterministic way (simulate one transient failure, then succeed)
+-Confirms idempotent task upsert (no duplicate tasks created)
+
+Run tests: python manage.py test
+
+Assumptions
+-external_id uniquely identifies a task across sync runs.
+-The external system is simulated and returns a small fixed set of tasks for this exercise.
+-Sync runs synchronously via the API.
+-SQLite is acceptable for local development.
+
+Tradeoffs
+-Retries happen in-request for simplicity; in production this would likely be async to avoid blocking web workers.
+-Backoff is intentionally simple and configurable; production would add exponential backoff + jitter and clearer retryable/non-retryable error categorization.
+-Task filtering uses lightweight query params and a limit cap; full pagination can be added later if the dataset grows.
+
+Next steps
+-Add async job execution and richer run metrics (duration, per-step timings).
+-Add structured logging.
+-Expand tests (filtering endpoint, failure-after-max-attempts case, delete endpoint once added).
+-Implement the remaining dashboard requirements (retry action, delete tasks, improved UI feedback).
+
+----------------------------------------------------
