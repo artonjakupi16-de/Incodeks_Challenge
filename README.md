@@ -76,3 +76,30 @@ Retry behavior is configurable via environment variables:
 -SYNC_SIMULATE_FAILURE=1 -enables failure simulation for testing retry behaviour locally
 
 --------------------------------------------------
+
+Part 3 Small feature: Task listing with basic filtering
+
+What I implemented
+For Part 3 I enhanced the existing GET /api/tasks/ endpoint to support basic filtering and sorting. The original endpoint returned all tasks with no way to narrow results which becomes impractical as the dataset grows 
+
+Supported query parameters
+
+-status - filter by exact status 	Example: GET /api/tasks/?status=done
+-external_id - filter by exact external id 	Example: GET /api/tasks/?external_id=ext-1
+-q - substring search across external_id and title 	Example: GET /api/tasks/?q=Task
+-updated_after -filter tasks with updated_at >= updated_after 	Example: GET /api/tasks/?updated_after=2026-02-01T00:00:00Z
+-updated_before - filter tasks with updated_at <= updated_before  	Example: GET /api/tasks/?updated_before=2026-02-01T23:59:59Z
+-order - sorting by updated timestamp (updated_at or -updated_at) 	Default: -updated_at 	Example: GET /api/tasks/?order=updated_at
+-limit -cap the number of returned rows 	Default: 200, Max: 500 	Example: GET /api/tasks/?limit=50
+
+Error handling
+If an invalid parameter is provided, the endpoint returns a 400 with a clear JSON error message. Examples:
+-Invalid datetime: GET /api/tasks/?updated_after=not-a-date ->400
+-Invalid order value: GET /api/tasks/?order=title ->400
+
+Why this approach
+-Keeps the endpoint response format the same (simple JSON list), so the existing dashboard continues to work.
+-Adds filtering options that are common when troubleshooting sync results (exmpl “show only done tasks” or “show tasks updated since a date”).
+-Avoids overcomplicated/overenginering(no custom filter framework, no heavy pagination changes) while still being practical and testable.
+
+--------------------------------------------------------
