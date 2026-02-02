@@ -1,51 +1,114 @@
 {% load static %}
 <!doctype html>
-<html lang="en">
+<html lang="en" data-bs-theme="light">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Incodeks Task Sync Dashboard</title>
-  <link rel="stylesheet" href="{% static 'syncapp/css/dashboard.css' %}" />
+
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
 </head>
-<body>
-  <h1>Incodeks Task Sync Dashboard</h1>
-  <p class="sub">Minimal UI to trigger sync and inspect results. Feel free to use any frontend tools or frameworks to enhance this dashboard.</p>
 
-  <form id="csrf-form" style="display:none;">
-    {% csrf_token %}
-  </form>
+<body class="bg-body">
+  <div class="container py-4">
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+      <div>
+        <h1 class="h3 mb-1">Incodeks Task Sync Dashboard</h1>
+        <div class="text-secondary small">
+          Shortcuts: <span class="fw-semibold">S</span> sync, <span class="fw-semibold">R</span> refresh,
+          <span class="fw-semibold">L</span> status, <span class="fw-semibold">E</span> export,
+          <span class="fw-semibold">D</span> dark mode
+        </div>
+      </div>
 
-  <div class="row">
-    <button id="btn-sync">Trigger sync</button>
-    <button id="btn-status">Get last sync status</button>
-    <button id="btn-tasks">Refresh tasks</button>
-  </div>
-
-  <div class="card">
-    <strong>Last sync status</strong>
-    <pre id="status-out">{}</pre>
-  </div>
-
-  <div class="card">
-    <strong>Tasks</strong>
-    <div style="overflow:auto;">
-      <table>
-        <thead>
-          <tr>
-            <th>external_id</th>
-            <th>title</th>
-            <th>status</th>
-            <th>updated_at</th>
-          </tr>
-        </thead>
-        <tbody id="tasks-body"></tbody>
-      </table>
+      <div class="d-flex align-items-center gap-2">
+        <span class="badge text-bg-secondary">Auto status refresh: <span id="poll-indicator">on</span></span>
+        <button id="btn-dark" class="btn btn-outline-secondary btn-sm">Toggle dark mode</button>
+      </div>
     </div>
-  </div>
 
-  <div class="card">
-    <strong>Raw response</strong>
-    <pre id="raw-out">Ready.</pre>
+    <form id="csrf-form" style="display:none;">
+      {% csrf_token %}
+    </form>
+
+    <div id="alert" class="alert d-none" role="alert"></div>
+
+    <div class="card mb-3">
+      <div class="card-body d-flex flex-wrap gap-2">
+        <button id="btn-sync" class="btn btn-primary">Trigger sync</button>
+        <button id="btn-retry" class="btn btn-warning d-none">Retry last failed sync</button>
+        <button id="btn-status" class="btn btn-outline-primary">Get last sync status</button>
+        <button id="btn-tasks" class="btn btn-outline-primary">Refresh tasks</button>
+        <button id="btn-export" class="btn btn-outline-secondary">Export CSV</button>
+
+        <div class="ms-auto text-secondary small align-self-center">
+          Tip: deleting locally may be restored by next sync if task still exists upstream.
+        </div>
+      </div>
+    </div>
+
+    <div class="card mb-3">
+      <div class="card-header fw-semibold">Filters</div>
+      <div class="card-body">
+        <div class="row g-2 align-items-end">
+          <div class="col-12 col-md-3">
+            <label class="form-label mb-1">Status</label>
+            <select id="filter-status" class="form-select">
+              <option value="">All</option>
+              <option value="todo">todo</option>
+              <option value="in_progress">in_progress</option>
+              <option value="done">done</option>
+            </select>
+          </div>
+
+          <div class="col-12 col-md-5">
+            <label class="form-label mb-1">Search</label>
+            <input id="filter-q" class="form-control" placeholder="title or external_id" />
+          </div>
+
+          <div class="col-12 col-md-4 d-flex gap-2">
+            <button id="btn-apply-filters" class="btn btn-outline-secondary w-100">Apply</button>
+            <button id="btn-clear-filters" class="btn btn-outline-secondary w-100">Clear</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card mb-3">
+      <div class="card-header fw-semibold">Last sync status</div>
+      <div class="card-body">
+        <pre id="status-out" class="bg-body-tertiary border rounded p-3 mb-0">{}</pre>
+      </div>
+    </div>
+
+    <div class="card mb-3">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span class="fw-semibold">Tasks</span>
+        <span id="tasks-count" class="text-secondary small"></span>
+      </div>
+
+      <div class="table-responsive">
+        <table class="table table-hover mb-0 align-middle">
+          <thead class="table-light">
+            <tr>
+              <th>external_id</th>
+              <th>title</th>
+              <th>status</th>
+              <th>updated_at</th>
+              <th class="text-end"></th>
+            </tr>
+          </thead>
+          <tbody id="tasks-body"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header fw-semibold">Raw response</div>
+      <div class="card-body">
+        <pre id="raw-out" class="bg-body-tertiary border rounded p-3 mb-0">Ready.</pre>
+      </div>
+    </div>
   </div>
 
   <script src="{% static 'syncapp/js/dashboard.js' %}"></script>
