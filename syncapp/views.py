@@ -1,13 +1,14 @@
 from django.views.generic import TemplateView
 from django.db.models import Q
 from django.utils.dateparse import parse_datetime
+from django.shortcuts import get_object_or_404
 
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status
 
 from .services import sync_tasks
-from .models import Task
+from .models import Task, SyncRun
 from .serializers import TaskSerializer, SyncRunSerializer
 
 
@@ -97,6 +98,13 @@ class TaskListView(APIView):
         return Response(TaskSerializer(qs, many=True).data, status=status.HTTP_200_OK)
 
 
+class TaskDetailView(APIView):
+    def delete(self, request, pk: int):
+        task = get_object_or_404(Task, pk=pk)
+        task.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+    
+    
 class LastSyncStatusView(APIView):
     def get(self, request):
         from .models import SyncRun
