@@ -1,5 +1,5 @@
 from django.db import models
-
+#formyselfmakesure
 
 class Task(models.Model):
     external_id = models.CharField(max_length=64, unique=True, db_index=True)
@@ -21,6 +21,7 @@ class SyncRun(models.Model):
     total_tasks = models.PositiveIntegerField(default=0)
     created_tasks = models.PositiveIntegerField(default=0)
     updated_tasks = models.PositiveIntegerField(default=0)
+    attempts = models.PositiveIntegerField(default=0)
 
     def __str__(self):
         return f"SyncRun({self.id}) {self.status}"

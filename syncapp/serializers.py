@@ -1,7 +1,7 @@
 from rest_framework import serializers
 from .models import Task, SyncRun
 
-
+#formyselfmakesure
 class TaskSerializer(serializers.ModelSerializer):
     class Meta:
         model = Task
@@ -21,4 +21,5 @@ class SyncRunSerializer(serializers.ModelSerializer):
             "total_tasks",
             "created_tasks",
             "updated_tasks",
+            "attempts",
         ]
