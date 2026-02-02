@@ -132,3 +132,27 @@ Next steps
 -Implement the remaining dashboard requirements (retry action, delete tasks, improved UI feedback).
 
 ----------------------------------------------------
+
+Frontend dashboard
+Dashboard enhancements (required + optional)
+
+The dashboard was upgraded to make it usable for validating sync behaviour and troubleshooting issues.
+Required features implemented:
+
+-Retry failed sync: If the latest sync run is failed, the dashboard shows a “Retry last failed sync” button. It triggers the same sync endpoint and refreshes status + tasks after completion. try : SYNC_SIMULATE_FAILURE=1 SYNC_MAX_ATTEMPTS=1 python manage.py runserver
+
+-Delete tasks: Each task row includes a Delete action that calls DELETE /api/tasks/<id>/ and refreshes the list.
+
+-Better user feedback: Improved error handling so failures show a clear message (alert banner + raw response panel). Buttons are disabled during in-flight requests to avoid double submits.
+
+Optional UI enhancements implemented
+-Real-time status updates: The dashboard polls GET /api/sync/status/ every few seconds so the “Last sync status” panel stays current. Inspect it via Network
+-Keyboard shortcuts: S = sync, R = refresh tasks, L = load status, E = export CSV, D = toggle dark mode.
+-Export tasks as CSV: Exports the currently displayed tasks (respecting filters) as tasks.csv.
+-Dark mode: Theme toggle persisted in localStorage.
+
+Note about delete behavior (expected)
+Tasks are synced from a seed. Deleting a task removes it locally, but if the external system still returns that task, the next sync will re-create it. This matches typical “sync-from-source” behaviour unless we manipulate the seed in backend. (I assumed this is the expected functionality since it was mentioned only in the frontend section of the challenge)
+
+---------------------------------------------
+
