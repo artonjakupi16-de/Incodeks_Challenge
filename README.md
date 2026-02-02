@@ -47,3 +47,32 @@ What I changed:
 Made “Raw response” reflect the last action endpoint (/api/sync/, /api/tasks/, /api/sync/status/) instead of being overwritten by status polling. Status and tasks refresh now update their own panels 
 
 -------------------------------------------------------------
+
+Part 2 Improve reliability (Retry handling)
+What I chose
+For Part 2 I implemented basic retry handling for failed syncs.
+In Part 1  I already made the sync idempotent (unique external_id + update_or_create + atomic DB writes). The next impactful reliability improvement for a real task sync service is handling transient upstream failures with retries.
+
+In production external integrations fail for reasons that are often temporary (timeouts, intermittent upstream errors, rate limits). A sync service that fails immediately on the first upstream error becomes noisy and unreliable. Basic retries are a pragmatic way to significantly improve success rates without doing too much.
+This also aligns with the dashboard requirement later “retry failed syncs” so implementing backend retry behaviour early reduces risk and keeps the frontend implementation simple.
+What changed
+1. Retry loop inside sync_tasks. The sync now attempts the external fetch + DB upsert up to SYNC_MAX_ATTEMPTS times (default: 3). Retries are performed only for ExternalSyncError (expected transient failure category). Unexpected exceptions are not retried; theyre treated as bugs and logged with traceback.
+2. Atomic writes per attempt
+Each attempt keeps the database changes inside transaction.atomic(). That means: no partial writes are committed. Every attempt is “all or nothing”. Retrying will not corrupt state and remains safe alongside idempotent upserts
+3. Visibility: attempts
+SyncRun now stores:
+-Attempts: the number of attempts used for that sync run
+This makes retry behavior visible in: /api/sync/status/ & the dashboard “Last sync status” panel
+4. Failure paths never crash the API
+For a project to be reliable: the sync endpoint should not crash and leak an HTML 500 page. The sync_tasks() function always returns a completed SyncRun with:
+-status=success on success
+-status=failed on final failure after last attempt
+-message and error_type populated for diagnosis
+
+
+Retry behavior is configurable via environment variables:
+-SYNC_MAX_ATTEMPTS (default 3) - total attempts
+-SYNC_RETRY_BACKOFF_SECONDS (default 0.2) - base backoff used between attempts
+-SYNC_SIMULATE_FAILURE=1 -enables failure simulation for testing retry behaviour locally
+
+--------------------------------------------------
